@@ -1,0 +1,27 @@
+.text-type {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.text-type-inline {
+  display: inline;
+}
+
+.text-type-inline .text-type__content {
+  display: inline;
+}
+
+.text-type-inline .text-type__cursor {
+  margin-left: 0.15rem;
+}
+
+.text-type__cursor {
+  margin-left: 0.25rem;
+  display: inline-block;
+  opacity: 1;
+  font-weight: 300;
+}
+
+.text-type__cursor--hidden {
+  display: none;
+}
