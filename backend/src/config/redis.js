@@ -16,8 +16,12 @@ const redisClient = createClient({
     }
 });
 
+let hasLoggedError = false;
 redisClient.on('error', (err) => {
-    console.error('Redis Client Error:', err.message);
+    if (!hasLoggedError) {
+        console.error('Redis Client Error:', err.message);
+        hasLoggedError = true;
+    }
 });
 
 redisClient.on('connect', () => {

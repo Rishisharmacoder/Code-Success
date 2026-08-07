@@ -14,7 +14,8 @@ const ROOMS = [
   { id: "projects", label: "Projects", icon: "rocket_launch" },
 ];
 
-const WS_URL = `ws://localhost:3000/community-chat`;
+const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const WS_URL = apiUrl.replace(/^http/, "ws") + "/community-chat";
 
 export default function CommunityChat() {
   const { user } = useSelector((s) => s.auth);
