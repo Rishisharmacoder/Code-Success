@@ -38,6 +38,59 @@ export default function InterviewSession() {
   const [error, setError] = useState("");
   const [camError, setCamError] = useState("");
 
+  const [aiAudioEnabled, setAiAudioEnabled] = useState(true);
+  const aiAudioRef = useRef(true);
+  const [isDictating, setIsDictating] = useState(false);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    aiAudioRef.current = aiAudioEnabled;
+  }, [aiAudioEnabled]);
+
+  const speakText = useCallback((text) => {
+    if (!aiAudioRef.current || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = (event) => {
+        let currentTranscript = "";
+        for (let i = 0; i < event.results.length; i++) {
+          currentTranscript += event.results[i][0].transcript;
+        }
+        setAnswer(currentTranscript);
+      };
+      recognition.onerror = (e) => {
+        console.error("Speech recognition error:", e.error);
+        setIsDictating(false);
+      };
+      recognition.onend = () => setIsDictating(false);
+      recognitionRef.current = recognition;
+    }
+    return () => {
+      if (recognitionRef.current) recognitionRef.current.stop();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  const toggleDictation = () => {
+    if (!recognitionRef.current) return;
+    if (isDictating) {
+      recognitionRef.current.stop();
+      setIsDictating(false);
+    } else {
+      recognitionRef.current.start();
+      setIsDictating(true);
+    }
+  };
+
   const startCamera = useCallback(async () => {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -100,13 +153,21 @@ export default function InterviewSession() {
             setQuestionNumber(data.questionNumber);
             setTotalQuestions(data.total);
             setMessages((prev) => [...prev, { type: "ai", text: data.content, qNum: data.questionNumber }]);
+            speakText(data.content);
             break;
           case "next-question":
             setWaitingForAI(false);
             if (data.feedback) {
               setMessages((prev) => [...prev, { type: "feedback", text: data.feedback }]);
+              const qMatch = data.feedback.match(/QUESTION:\s*(.+)/);
+              const nextQ = qMatch ? qMatch[1].trim() : null;
+              if (nextQ) {
+                setCurrentQuestion(nextQ);
+              } else {
+                setCurrentQuestion(data.feedback);
+              }
+              speakText(data.feedback);
             }
-            setCurrentQuestion(null);
             setQuestionNumber(data.questionNumber);
             setAnswer("");
             break;
@@ -114,6 +175,7 @@ export default function InterviewSession() {
             setWaitingForAI(false);
             setSummary(data.content);
             setMessages((prev) => [...prev, { type: "summary", text: data.content }]);
+            speakText(data.content);
             break;
           case "error":
             setWaitingForAI(false);
@@ -174,6 +236,18 @@ export default function InterviewSession() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          <button
+            onClick={() => {
+              setAiAudioEnabled(!aiAudioEnabled);
+              if (aiAudioEnabled) window.speechSynthesis?.cancel();
+            }}
+            className={`flex items-center gap-2 rounded-full px-3 py-1.5 font-body-sm transition-colors ${
+              aiAudioEnabled ? "bg-primary/10 text-primary" : "bg-surface-variant text-on-surface-variant"
+            }`}
+          >
+            <Icon name={aiAudioEnabled ? "volume_up" : "volume_off"} size={18} />
+            <span className="hidden sm:inline">{aiAudioEnabled ? "AI Voice On" : "AI Voice Off"}</span>
+          </button>
           {summary ? null : (
             <>
               <span className="font-body-sm text-on-surface-variant">
@@ -307,6 +381,18 @@ export default function InterviewSession() {
                   disabled={waitingForAI || (!currentQuestion && messages.length > 0)}
                   className="max-h-32 w-full resize-none rounded-xl border border-outline-variant bg-surface-container-high px-4 py-3 font-body-md outline-none transition-colors focus:border-primary disabled:opacity-50"
                 />
+                {recognitionRef.current && (
+                  <button
+                    onClick={toggleDictation}
+                    disabled={waitingForAI || (!currentQuestion && messages.length > 0)}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 ${
+                      isDictating ? "bg-error text-on-error animate-pulse" : "bg-surface-container-highest text-on-surface hover:bg-surface-variant"
+                    }`}
+                    title="Dictate Answer"
+                  >
+                    <Icon name="mic" size={20} />
+                  </button>
+                )}
                 <button
                   onClick={sendAnswer}
                   disabled={!answer.trim() || waitingForAI || !currentQuestion}

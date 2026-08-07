@@ -43,7 +43,7 @@ class InterviewSession {
     try {
         const ai = new GoogleGenAI({ apiKey: key.trim() });
         const response = await ai.models.generateContent({
-            model: "gemini-1.5-flash",
+            model: "gemini-2.5-flash",
             contents: `Generate the FIRST interview question only for a ${this.role.replace("-", " ")} position. ${focus}
 Return ONLY the question text, nothing else. Make it challenging but fair.`,
         });
@@ -73,7 +73,7 @@ Return ONLY the question text, nothing else. Make it challenging but fair.`,
     ).join("\n\n");
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_KEY?.trim() });
     const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
       contents: `You are interviewing a candidate for a ${this.role.replace("-", " ")}. ${focus}
 
 Previous questions and answers:
@@ -96,7 +96,7 @@ QUESTION: <next question>`,
     ).join("\n\n");
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_KEY?.trim() });
     const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash",
       contents: `You conducted an interview for a ${this.role.replace("-", " ")} position. Here is the transcript:\n\n${transcript}\n\nProvide: 1) A brief overall assessment (2-3 sentences). 2) One key strength. 3) One area for improvement. 4) A score out of 10. Format as plain text with clear sections.`,
     });
     return { type: "summary", content: response.text.trim(), answers: this.answers };

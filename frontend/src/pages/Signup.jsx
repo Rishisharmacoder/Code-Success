@@ -4,9 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, NavLink } from "react-router";
-import { registerUser } from "../authSlice";
+import { registerUser, socialLogin } from "../authSlice";
+import { signInWithGoogle } from "../firebase";
 import AuthLayout from "../components/layout/AuthLayout";
 import Icon from "../components/ui/Icon";
+import { GoogleIcon, SocialButton } from "../components/stitch/SocialAuth";
 import Navbar from "../components/layout/Navbar";
 import LiquidEther from "../components/ui/LiquidEther";
 import { motion } from "framer-motion";
@@ -38,6 +40,15 @@ export default function Signup() {
   }, [isAuthenticated, navigate]);
 
   const onSubmit = (data) => dispatch(registerUser(data));
+
+  const handleGoogleLogin = async () => {
+    try {
+      const userData = await signInWithGoogle();
+      dispatch(socialLogin({ email: userData.email, displayName: userData.displayName, uid: userData.uid }));
+    } catch (err) {
+      console.error("Google sign-in failed:", err);
+    }
+  };
 
   return (
     <>
@@ -137,6 +148,16 @@ export default function Signup() {
           {loading ? "Creating account..." : "Sign Up"}
         </motion.button>
       </motion.form>
+      <div className="mt-8 flex items-center justify-between">
+        <span className="w-1/5 border-b border-surface-container-highest" />
+        <span className="px-2 font-code-sm uppercase tracking-wider text-on-surface-variant">Or continue with</span>
+        <span className="w-1/5 border-b border-surface-container-highest" />
+      </div>
+      <div className="mt-6 space-y-3">
+        <SocialButton onClick={handleGoogleLogin} type="button">
+          <GoogleIcon /> Google
+        </SocialButton>
+      </div>
     </AuthLayout>
     </>
   );

@@ -48,8 +48,15 @@ app.use("/contest", contestRouter);
 const InitalizeConnection = async ()=>{
     try{
 
-        await Promise.all([main(),redisClient.connect()]);
-        console.log("DB Connected");
+        await main();
+        console.log("MongoDB Connected");
+
+        try {
+            await redisClient.connect();
+            console.log("Redis Connected");
+        } catch (redisErr) {
+            console.warn("⚠️  Redis connection failed (continuing without Redis):", redisErr.message);
+        }
 
         const server = http.createServer(app);
         setupInterviewWebSocket(server);

@@ -135,27 +135,9 @@ export default function Contests() {
             {past.length > 0 && (
               <section>
                 <h2 className="mb-6 border-b border-outline-variant pb-2 font-headline-md">Past Contests</h2>
-                <div className="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest">
+                <div className="grid grid-cols-1 gap-gutter md:grid-cols-2 lg:grid-cols-3">
                   {past.map((c) => (
-                    <div
-                      key={c._id}
-                      className="flex flex-col gap-1 border-b border-outline-variant p-3 last:border-0 hover:bg-surface-container md:grid md:grid-cols-12 md:items-center md:gap-4"
-                    >
-                      <div className="font-medium md:col-span-5">{c.title}</div>
-                      <div className="text-code-sm text-on-surface-variant md:col-span-3">
-                        {new Date(c.endsAt).toLocaleDateString()}
-                      </div>
-                      <div className="text-code-sm text-on-surface-variant md:col-span-2 md:text-right">
-                        {c.registeredCount} joined
-                      </div>
-                      <div className="md:col-span-2 md:text-right">
-                        {c.problemIds?.[0] && (
-                          <NavLink to={`/problem/${c.problemIds[0]._id}`} className="text-primary text-code-sm hover:underline">
-                            Practice
-                          </NavLink>
-                        )}
-                      </div>
-                    </div>
+                    <ContestCard key={c._id} contest={c} onRegister={register} />
                   ))}
                 </div>
               </section>
@@ -184,9 +166,18 @@ function ContestCard({ contest, onRegister }) {
         </p>
         <p className="mb-4 text-code-sm text-on-surface-variant">{contest.registeredCount} registered · {contest.problemIds?.length || 0} problems</p>
         <div className="mt-auto flex items-center justify-between border-t border-outline-variant pt-4">
-          <button type="button" onClick={() => onRegister(contest._id)} className="font-label-caps text-primary uppercase hover:underline">
-            {contest.isRegistered ? "Registered" : "Register"}
-          </button>
+          {contest.status === 'past' ? (
+            <span className="font-label-caps text-on-surface-variant uppercase">Ended</span>
+          ) : (
+            <button type="button" onClick={() => onRegister(contest._id)} className="font-label-caps text-primary uppercase hover:underline">
+              {contest.isRegistered ? "Registered" : "Register"}
+            </button>
+          )}
+          {contest.status === 'past' && contest.problemIds?.[0] && (
+             <NavLink to={`/problem/${contest.problemIds[0]._id}`} className="text-primary font-label-caps uppercase hover:underline">
+               Practice
+             </NavLink>
+          )}
         </div>
       </div>
     </div>

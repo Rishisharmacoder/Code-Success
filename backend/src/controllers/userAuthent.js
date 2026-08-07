@@ -154,8 +154,12 @@ const socialLogin = async (req, res) => {
 
     let user = await User.findOne({ emailId: email });
     if (!user) {
+      let rawName = displayName || email.split("@")[0];
+      if (rawName.length < 3) rawName = rawName.padEnd(3, '_');
+      if (rawName.length > 20) rawName = rawName.substring(0, 20);
+
       user = await User.create({
-        firstName: displayName || email.split("@")[0],
+        firstName: rawName,
         emailId: email,
         password: await bcrypt.hash(uid, 10),
         role: "user",
